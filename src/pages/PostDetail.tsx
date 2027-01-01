@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import FooterNav from "../components/FooterNav";
+import PostNotificationModal from "../components/PostNotificationModal";
 import VotedMemberList from "../components/popUp/VotedMemberList";
 import { DateVoteAfter, DateVoteBefore, DateVoteComplete } from "../components/vote/DateVote";
 import { PlaceVoteAfter, PlaceVoteBefore, PlaceVoteComplete } from "../components/vote/PlaceVote";
@@ -95,6 +96,7 @@ const PostDetailPage: React.FC = () => {
   const [isMeetDateModalOpen, setIsMeetDateModalOpen] = useState(false);
   const [meetDate, setMeetDate] = useState("");
   const [meetDateError, setMeetDateError] = useState("");
+  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
 
   const { data: postDetail, isPending: isPostLoading } = useQuery<PostDetail>({
     queryKey: ["postDetail", postId],
@@ -130,6 +132,7 @@ const PostDetailPage: React.FC = () => {
     (postDetail?.isVoteClosed === false && (isVoteLoading || isVoteFetching)) ||
     isParticipationVoteLoading;
   const canManageVotes = postDetail?.isAuthor === true;
+  const canManageNotifications = postDetail?.canManageNotifications === true;
   const showVoteAddButton = canManageVotes && postDetail?.isVoteClosed === false;
   const showVoteCloseButton = canManageVotes && postDetail?.isVoteClosed === false && hasVotes;
 
@@ -643,7 +646,23 @@ const PostDetailPage: React.FC = () => {
     <div className="min-h-screen w-full bg-[#F2F2F7]">
       <div className="mx-auto flex w-full max-w-screen-sm flex-col gap-5 px-4 pb-24 pt-6">
         <header className="rounded-[20px] bg-white p-5 shadow-sm">
-          <h1 className="text-left text-xl font-bold text-[#1C1C1E]">{postDetail.title}</h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="min-w-0 flex-1 text-left text-xl font-bold text-[#1C1C1E]">{postDetail.title}</h1>
+            {canManageNotifications && (
+              <button
+                type="button"
+                aria-label="예약 알림 관리"
+                onClick={() => setIsNotificationModalOpen(true)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-[12px] border border-[#D9D8FF] bg-[#F7F6FF] px-2.5 py-2 text-[11px] font-semibold text-[#5856D6] transition hover:bg-[#EEEDFF]"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                  <path d="M10 21h4" />
+                </svg>
+                알림 관리
+              </button>
+            )}
+          </div>
           <p className="mt-4 text-sm text-[#1C1C1E] whitespace-pre-line text-left">{postDetail.content}</p>
         </header>
 
@@ -1033,6 +1052,13 @@ const PostDetailPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {isNotificationModalOpen && (
+        <PostNotificationModal
+          postId={postDetail.id}
+          onClose={() => setIsNotificationModalOpen(false)}
+        />
       )}
 
       <FooterNav />

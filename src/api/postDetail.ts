@@ -37,6 +37,7 @@ const ensurePostDetailStore = (postId: string) => {
       postDetailStore.content,
       postDetailStore.isAuthor,
       postDetailStore.isVoteClosed,
+      postDetailStore.canManageNotifications,
     );
   }
 };
@@ -47,6 +48,7 @@ type RawPostDetailResponse = {
   content?: string;
   author?: boolean | string;
   voteClosed?: boolean;
+  canManageNotifications?: boolean;
 };
 
 type PostDetailApiResponse = {
@@ -69,6 +71,7 @@ export const fetchPostDetail = async (postId: string): Promise<PostDetailRespons
     payload.content ?? postDetailStore.content,
     canEdit,
     isVoteClosed,
+    Boolean(payload.canManageNotifications),
   );
 
   return new PostDetailResponse(
@@ -77,6 +80,7 @@ export const fetchPostDetail = async (postId: string): Promise<PostDetailRespons
     postDetailStore.content,
     postDetailStore.isAuthor,
     postDetailStore.isVoteClosed,
+    postDetailStore.canManageNotifications,
   );
 };
 
@@ -272,6 +276,54 @@ export const deleteParticipationVote = async ({ postId }: { postId: string }) =>
   server.delete("/participate", {
     params: { postId },
   });
+
+export type PostNotification = {
+  id: number;
+  scheduledAt: string;
+  type: "MANUAL" | "MEET_ONE_WEEK_BEFORE";
+  status: "SCHEDULED" | "SENT" | "FAILED" | "CANCELLED";
+  recipientIds: string[];
+};
+
+export type PostNotificationRecipient = { id: string; name: string };
+
+type PostNotificationPayload = {
+  id?: number;
+  scheduledAt?: string;
+  type?: PostNotification["type"];
+  status?: PostNotification["status"];
+  recipientIds?: (number | string)[];
+};
+
+type PostNotificationRecipientPayload = { id: number | string; name: string };
+
+export const fetchPostNotificationRecipients = async (postId: string): Promise<PostNotificationRecipient[]> => {
+  const response = await server.get<{ data?: PostNotificationRecipientPayload[] }>(`/post/${postId}/notifications/recipients`);
+  return (response.data ?? []).map((member) => ({ id: String(member.id), name: member.name }));
+};
+
+export const fetchPostNotifications = async (postId: string): Promise<PostNotification[]> => {
+  const response = await server.get<{ data?: PostNotificationPayload[] }>(`/post/${postId}/notifications`);
+  const notifications = response.data ?? [];
+  return notifications
+    .filter((notification) => notification.id != null && notification.scheduledAt != null)
+    .map((notification) => ({
+      id: notification.id!,
+      scheduledAt: notification.scheduledAt!,
+      type: notification.type ?? "MANUAL",
+      status: notification.status ?? "SCHEDULED",
+      recipientIds: (notification.recipientIds ?? []).map(String),
+    }));
+};
+
+export const createPostNotification = async (postId: string, scheduledAt: string, recipientIds: string[]) =>
+  server.post(`/post/${postId}/notifications`, { data: { scheduledAt, recipientIds: recipientIds.map(Number) } });
+
+export const updatePostNotification = async (postId: string, notificationId: number, scheduledAt: string, recipientIds: string[]) =>
+  server.put(`/post/${postId}/notifications/${notificationId}`, { data: { scheduledAt, recipientIds: recipientIds.map(Number) } });
+
+export const deletePostNotification = async (postId: string, notificationId: number) =>
+  server.delete(`/post/${postId}/notifications/${notificationId}`);
 
 // ============== 출석 관리 API (AttendancePage용) ==============
 
@@ -486,6 +538,7 @@ export const reopenVote = async (voteId: string): Promise<VoteListResponse> => {
     postDetailStore.content,
     postDetailStore.isAuthor,
     false,
+    postDetailStore.canManageNotifications,
   );
   return cloneVotes(voteStore);
 };

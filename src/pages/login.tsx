@@ -9,10 +9,29 @@ const redirect_uri = import.meta.env.VITE_BASE_URL + "/auth/kakao/redirect"; //R
 const clientSecret = import.meta.env.VITE_CLIENT_SECRET;
 
 export const Login = () => {
+  const navigate = useNavigate();
+  const [isTestLoggingIn, setIsTestLoggingIn] = useState(false);
+  const [testLoginError, setTestLoginError] = useState("");
+
   // oauth 요청 URL
   const kakaoURL = `https://kauth.kakao.com/oauth/authorize?client_id=${rest_api_key}&redirect_uri=${redirect_uri}&response_type=code&scope=friends,account_email,profile_nickname,talk_message`;
   const handleLogin = () => {
     window.location.href = kakaoURL;
+  };
+
+  const handleTestLogin = async () => {
+    setIsTestLoggingIn(true);
+    setTestLoginError("");
+    try {
+      const response = await server.post("/auth/test-login");
+      localStorage.setItem("accessToken", `${response.data.grantType} ${response.data.accessToken}`);
+      localStorage.setItem("refreshToken", response.data.refreshToken);
+      navigate("/");
+    } catch {
+      setTestLoginError("TEST_USER 로그인에 실패했습니다. 백엔드를 local 프로필로 실행해주세요.");
+    } finally {
+      setIsTestLoggingIn(false);
+    }
   };
 
   return (
@@ -33,6 +52,19 @@ export const Login = () => {
           <i className="fa-solid fa-comment mr-3 text-[25px]"></i>
           카카오로 계속하기
         </button>
+        {import.meta.env.DEV && (
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={handleTestLogin}
+              disabled={isTestLoggingIn}
+              className="w-full h-[48px] rounded-[24px] border border-[#5856D6] bg-white text-[#5856D6] font-semibold disabled:opacity-50"
+            >
+              {isTestLoggingIn ? "로그인 중..." : "TEST_USER로 로그인 (로컬 전용)"}
+            </button>
+            {testLoginError && <p role="alert" className="mt-2 text-center text-xs text-[#FF3B30]">{testLoginError}</p>}
+          </div>
+        )}
       </div>
     </div>
   );

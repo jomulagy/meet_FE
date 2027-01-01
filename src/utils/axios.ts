@@ -6,7 +6,7 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_SERVER_URL,
 
 });
-const whiteList = ["/auth/login","/auth/token/refresh"]
+const whiteList = ["/auth/login", "/auth/token/refresh", "/auth/test-login"]
 // 요청 인터셉터
 api.interceptors.request.use(
   function (config) {
