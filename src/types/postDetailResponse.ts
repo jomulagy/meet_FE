@@ -7,6 +7,7 @@ export class PostDetailResponse {
     public content: string,
     public isAuthor: boolean,
     public isVoteClosed: boolean,
+    public canManageNotifications = false,
   ) {}
 }
 
