@@ -75,8 +75,6 @@ type RecipientPickerProps = {
 };
 
 const RecipientPicker: React.FC<RecipientPickerProps> = ({ recipients, selectedIds, onChange, isLoading }) => {
-  const [query, setQuery] = useState("");
-  const visibleRecipients = recipients.filter((member) => member.name.toLowerCase().includes(query.trim().toLowerCase()));
   const allSelected = recipients.length > 0 && selectedIds.length === recipients.length;
 
   const toggleRecipient = (id: string) => {
@@ -99,37 +97,27 @@ const RecipientPicker: React.FC<RecipientPickerProps> = ({ recipients, selectedI
           {allSelected ? "전체 해제" : "전체 선택"}
         </button>
       </div>
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="이름으로 찾기"
-        aria-label="받는 사람 이름 검색"
-        className="mt-3 w-full rounded-xl border border-[#E5E5EA] bg-white px-3 py-2 text-xs outline-none focus:border-[#A5A3FF]"
-      />
-      <div className="mt-2 max-h-36 overflow-y-auto rounded-xl border border-[#E5E5EA] bg-white">
-        {isLoading ? (
-          <p className="p-3 text-center text-[11px] text-[#8E8E93]">회원 목록을 불러오는 중...</p>
-        ) : visibleRecipients.length === 0 ? (
-          <p className="p-3 text-center text-[11px] text-[#8E8E93]">
-            {recipients.length === 0
-              ? "카카오 연결을 완료한 회원이 없어 수신자를 고를 수 없습니다."
-              : "검색 결과가 없습니다."}
-          </p>
-        ) : (
-          visibleRecipients.map((member) => (
-            <label key={member.id} className="flex min-h-10 cursor-pointer items-center gap-3 border-b border-[#F2F2F7] px-3 py-2 last:border-b-0">
+      {isLoading ? (
+        <p className="mt-2 rounded-xl border border-[#E5E5EA] bg-white p-3 text-center text-[11px] text-[#8E8E93]">회원 목록을 불러오는 중...</p>
+      ) : recipients.length === 0 ? (
+        <p className="mt-2 rounded-xl border border-[#E5E5EA] bg-white p-3 text-center text-[11px] text-[#8E8E93]">
+          카카오 연결을 완료한 회원이 없어 수신자를 고를 수 없습니다.
+        </p>
+      ) : (
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          {recipients.map((member) => (
+            <label key={member.id} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#E7E7ED] bg-white px-2 py-1.5">
               <input
                 type="checkbox"
                 checked={selectedIds.includes(member.id)}
                 onChange={() => toggleRecipient(member.id)}
-                className="h-4 w-4 accent-[#5856D6]"
+                className="h-3.5 w-3.5 shrink-0 accent-[#5856D6]"
               />
-              <span className="text-xs font-medium text-[#1C1C1E]">{member.name}</span>
+              <span className="truncate text-[10px] font-medium text-[#1C1C1E]">{member.name}</span>
             </label>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
       <p className="mt-2 text-right text-[10px] font-semibold text-[#5856D6]">{selectedIds.length}명 선택</p>
     </section>
   );
@@ -370,7 +358,7 @@ const PostNotificationModal: React.FC<PostNotificationModalProps> = ({ postId, o
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="rounded-xl border border-[#E5E5EA] px-3 py-2 text-xs font-semibold text-[#5856D6]"
+                          className="rounded-xl border border-[#E5E5EA] bg-white px-3 py-2 text-xs font-semibold text-[#5856D6] hover:bg-[#F7F6FF]"
                         >취소</button>
                         <button
                           type="button"
@@ -404,7 +392,7 @@ const PostNotificationModal: React.FC<PostNotificationModalProps> = ({ postId, o
                           setEditingRecipientIds(notification.recipientIds);
                           setError("");
                         }}
-                        className="rounded-xl border border-[#E5E5EA] px-3 py-2 text-[11px] font-semibold text-[#5856D6]"
+                        className="rounded-xl border border-[#E5E5EA] bg-white px-3 py-2 text-[11px] font-semibold text-[#5856D6] hover:bg-[#F7F6FF]"
                       >
                         수정
                       </button>
@@ -412,7 +400,7 @@ const PostNotificationModal: React.FC<PostNotificationModalProps> = ({ postId, o
                         type="button"
                         onClick={() => handleDelete(notification.id)}
                         disabled={isSaving}
-                        className="rounded-xl border border-[#FF3B30]/30 px-3 py-2 text-[11px] font-semibold text-[#FF3B30] disabled:opacity-50"
+                        className="rounded-xl border border-[#FF3B30]/30 bg-white px-3 py-2 text-[11px] font-semibold text-[#FF3B30] hover:bg-[#FFF4F3] disabled:opacity-50"
                       >
                         삭제
                       </button>
